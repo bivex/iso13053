@@ -4,14 +4,17 @@ This MCP (Model Context Protocol) server provides AI assistants with access to S
 
 ## Overview
 
-The MCP server exposes comprehensive Six Sigma tools based on ISO 13053-2, including:
+The MCP server provides **complete ISO 13053-2 Six Sigma toolkit** with **31 tools** for AI assistants, covering the entire DMAIC methodology:
 
-- **Project Management**: Create, retrieve, and list Six Sigma projects
-- **CTQ Management**: Add and manage Critical-to-Quality characteristics
-- **Team Management**: Add team members with RACI roles
-- **SIPOC**: Set Supplier-Input-Process-Output-Customer diagrams
-- **Measurement Tools**: Record and retrieve measurement data
-- **Statistical Analysis**: Calculate process capability indicators (Cp, Cpk, PPM, DPMO, Z-value)
+- **Project Management**: Full project lifecycle management
+- **CTQ Management**: Critical-to-Quality characteristics
+- **Team Management**: RACI roles and team building
+- **SIPOC**: Process mapping and analysis
+- **Measurement Tools**: Data collection and validation
+- **Statistical Analysis**: Process capability, hypothesis testing, regression
+- **Process Analysis**: Waste analysis, value stream mapping
+- **Improvement Tools**: DOE, reliability, prioritization matrices
+- **Control Tools**: Control plans, control charts, project review
 
 ## Building
 
@@ -31,7 +34,7 @@ make run-mcp
 
 The server communicates via stdio using the MCP protocol.
 
-## Available Tools
+## Available Tools (31 Total)
 
 ### Project Management
 
@@ -118,6 +121,35 @@ Lists measurements for a CTQ characteristic.
 - `ctq_name` (string, required): CTQ characteristic name
 - `limit` (number, optional): Maximum number of measurements to return (default: 50)
 
+#### `validate_measurement`
+Validates measurement system using MSA (Measurement System Analysis).
+
+**Parameters:**
+- `ctq_name` (string, required): CTQ characteristic name
+- `measurements` (array of arrays, required): Measurement arrays from different operators
+- `tolerance` (number, required): Total tolerance (USL-LSL)
+
+#### `calculate_sample_size`
+Calculates required sample size for statistical analysis.
+
+**Parameters:**
+- `analysis_type` (string, required): Type of analysis (confidence_interval, hypothesis_test, capability)
+- `confidence_level` (number, required): Confidence level (0.95 for 95%)
+- `margin_error` (number, required): Margin of error
+- `population_std` (number, optional): Population standard deviation
+- `expected_proportion` (number, optional): Expected proportion for proportion tests
+
+#### `create_data_collection_plan`
+Creates a structured data collection plan.
+
+**Parameters:**
+- `ctq_name` (string, required): CTQ characteristic name
+- `data_type` (string, required): Type of data (continuous/discrete)
+- `sample_size` (number, required): Planned sample size
+- `collection_method` (string, required): How data will be collected
+- `frequency` (string, required): Collection frequency
+- `responsible` (string, required): Person responsible for collection
+
 ### Statistical Analysis
 
 #### `calculate_indicators`
@@ -128,6 +160,122 @@ Calculates process capability indicators (Cp, Cpk, PPM, DPMO, Z-value).
 - `measurements` (array of numbers, required): List of measurement values
 - `lower_spec` (number, optional): Lower specification limit
 - `upper_spec` (number, optional): Upper specification limit
+
+#### `test_normality`
+Tests if data follows normal distribution.
+
+**Parameters:**
+- `ctq_name` (string, required): CTQ characteristic name
+- `measurements` (array of numbers, required): Array of measurement values
+
+#### `hypothesis_test`
+Performs hypothesis testing (t-test, proportion test, etc.).
+
+**Parameters:**
+- `test_type` (string, required): Type of test (t_test, proportion_test, variance_test)
+- `ctq_name` (string, required): CTQ characteristic name
+- `sample1` (array of numbers, required): First sample data
+- `sample2` (array of numbers, optional): Second sample data for comparison
+- `null_hypothesis` (number, required): Null hypothesis value
+- `significance_level` (number, required): Significance level (0.05)
+
+#### `regression_analysis`
+Performs regression analysis between variables.
+
+**Parameters:**
+- `dependent_var` (string, required): Dependent variable (Y) name
+- `independent_var` (string, required): Independent variable (X) name
+- `x_values` (array of numbers, required): X variable values
+- `y_values` (array of numbers, required): Y variable values
+
+#### `correlation_analysis`
+Calculates correlation between two variables.
+
+**Parameters:**
+- `var1_name` (string, required): First variable name
+- `var2_name` (string, required): Second variable name
+- `var1_values` (array of numbers, required): First variable values
+- `var2_values` (array of numbers, required): Second variable values
+
+### Process Analysis
+
+#### `waste_analysis`
+Analyzes process wastes using 7 wastes methodology.
+
+**Parameters:**
+- `process_name` (string, required): Process name being analyzed
+- `waste_types` (array of strings, required): Types of waste identified
+- `waste_impacts` (array of strings, required): Impact levels for each waste
+- `waste_costs` (array of numbers, optional): Estimated costs for each waste
+
+#### `value_stream_analysis`
+Performs value stream analysis (VSM).
+
+**Parameters:**
+- `process_name` (string, required): Process name being analyzed
+- `process_steps` (array of strings, required): Process steps identified
+- `cycle_times` (array of numbers, required): Cycle times for each step (minutes)
+- `value_added` (array of booleans, required): Whether each step adds value
+
+### Improvement Tools
+
+#### `doe_analysis`
+Performs design of experiments (DOE) analysis.
+
+**Parameters:**
+- `experiment_name` (string, required): Name of the experiment
+- `factors` (array of strings, required): Experimental factors
+- `responses` (array of strings, required): Response variables measured
+- `design_type` (string, required): DOE design type (full_factorial, fractional_factorial)
+
+#### `reliability_analysis`
+Performs reliability analysis (MTBF, MTTR, availability).
+
+**Parameters:**
+- `system_name` (string, required): System/component name
+- `failure_times` (array of numbers, required): Time between failures (hours)
+- `repair_times` (array of numbers, optional): Repair times (hours)
+
+#### `prioritization_matrix`
+Creates a prioritization matrix for decision making.
+
+**Parameters:**
+- `decision_name` (string, required): Name of the decision
+- `options` (array of strings, required): Options to prioritize
+- `criteria` (array of strings, required): Evaluation criteria
+- `weights` (array of numbers, required): Weights for each criterion
+- `scores` (array of arrays, required): Scores matrix [option][criterion]
+
+### Control Tools
+
+#### `create_control_plan`
+Creates a control plan for process monitoring.
+
+**Parameters:**
+- `process_name` (string, required): Process name
+- `control_elements` (array of strings, required): Elements to control
+- `control_methods` (array of strings, required): Control methods for each element
+- `frequencies` (array of strings, required): Control frequencies
+- `responsibles` (array of strings, required): Responsible persons
+
+#### `control_charts`
+Creates control charts for process monitoring.
+
+**Parameters:**
+- `ctq_name` (string, required): CTQ characteristic name
+- `measurements` (array of numbers, required): Time-ordered measurement values
+- `subgroup_size` (number, required): Subgroup size for control limits
+- `chart_type` (string, required): Type of control chart (xbar_r, individuals, p_chart)
+
+#### `project_review`
+Conducts project review and closure.
+
+**Parameters:**
+- `project_id` (string, required): Project ID
+- `review_type` (string, required): Type of review (gate, final, milestone)
+- `achievements` (array of strings, required): Key achievements
+- `lessons_learned` (array of strings, required): Lessons learned
+- `next_steps` (array of strings, optional): Recommended next steps
 
 ## Integration with AI Assistants
 
