@@ -263,3 +263,34 @@ func (s *ProjectService) SetSIPOC(ctx context.Context, req dto.CreateSIPOCReques
 		Customers: req.Customers,
 	}, nil
 }
+
+// ListCTQs retrieves all CTQs for a project
+func (s *ProjectService) ListCTQs(ctx context.Context, projectID string) ([]*dto.CTQResponse, error) {
+	// Parse project ID
+	id, err := valueobject.NewIDFromString(projectID)
+	if err != nil {
+		return nil, fmt.Errorf("invalid project ID: %w", err)
+	}
+
+	// Retrieve project
+	project, err := s.projectRepo.FindByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+
+	// Convert CTQs to response DTOs
+	ctqResponses := make([]*dto.CTQResponse, len(project.CTQs()))
+	for i, ctq := range project.CTQs() {
+		ctqResponses[i] = &dto.CTQResponse{
+			ID:        ctq.ID().String(),
+			ProjectID: projectID,
+			Name:      ctq.Name(),
+			Target:    ctq.Target(),
+			UOM:       ctq.UOM(),
+			LowerSpec: ctq.LowerSpec(),
+			UpperSpec: ctq.UpperSpec(),
+		}
+	}
+
+	return ctqResponses, nil
+}
