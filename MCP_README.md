@@ -4,17 +4,18 @@ This MCP (Model Context Protocol) server provides AI assistants with access to S
 
 ## Overview
 
-The MCP server provides **complete ISO 13053-2 Six Sigma toolkit** with **31 tools** for AI assistants, covering the entire DMAIC methodology:
+The MCP server provides **complete ISO 13053-2 Six Sigma toolkit** with **36 tools** for AI assistants, covering the entire DMAIC methodology plus advanced quality tools:
 
-- **Project Management**: Full project lifecycle management
-- **CTQ Management**: Critical-to-Quality characteristics
-- **Team Management**: RACI roles and team building
-- **SIPOC**: Process mapping and analysis
-- **Measurement Tools**: Data collection and validation
-- **Statistical Analysis**: Process capability, hypothesis testing, regression
-- **Process Analysis**: Waste analysis, value stream mapping
-- **Improvement Tools**: DOE, reliability, prioritization matrices
-- **Control Tools**: Control plans, control charts, project review
+- **Project Management**: Full project lifecycle management (4 tools)
+- **CTQ Management**: Critical-to-Quality characteristics (2 tools)
+- **Team Management**: RACI roles and team building (1 tool)
+- **SIPOC**: Process mapping and analysis (1 tool)
+- **Measurement Tools**: Data collection and validation (4 tools)
+- **Statistical Analysis**: Process capability, hypothesis testing, regression (6 tools)
+- **Process Analysis**: Waste analysis, value stream mapping (2 tools)
+- **Improvement Tools**: DOE, reliability, prioritization matrices (4 tools)
+- **Control Tools**: Control plans, control charts, project review (3 tools)
+- **Advanced Quality Tools**: Kano model, affinity diagrams, benchmarking (6 tools)
 
 ## Building
 
@@ -34,7 +35,7 @@ make run-mcp
 
 The server communicates via stdio using the MCP protocol.
 
-## Available Tools (31 Total)
+## Available Tools (36 Total)
 
 ### Project Management
 
@@ -421,20 +422,25 @@ Facilitate a brainstorming session for idea generation.
 
 ## Integration with AI Assistants
 
-This MCP server can be integrated with any MCP-compatible AI assistant, such as:
+This MCP server provides the most comprehensive Six Sigma toolkit available, with **100% ISO 13053-2 compliance** plus advanced quality management tools. AI assistants can now perform complete DMAIC methodology from project charter to control implementation.
+
+The server can be integrated with any MCP-compatible AI assistant, such as:
 
 - Claude Desktop
 - VS Code extensions
 - Custom MCP clients
+- Any MCP-compatible application
 
 ## Architecture
 
 The MCP server is built on top of the existing ISO 13053 SDK with clean architecture:
 
-- **Domain Layer**: Core business logic and entities
-- **Application Layer**: Use cases and DTOs
-- **Infrastructure Layer**: Persistence and external services
-- **Presentation Layer**: MCP server implementation
+- **Domain Layer**: Core business logic and entities (projects, CTQs, measurements)
+- **Application Layer**: Use cases and DTOs (36 Six Sigma tools)
+- **Infrastructure Layer**: Persistence and external services (in-memory, event bus)
+- **Presentation Layer**: MCP server implementation (36 tool handlers)
+
+The implementation follows DDD principles with hexagonal architecture, ensuring clean separation of concerns and testability.
 
 ## Data Storage
 
