@@ -277,6 +277,81 @@ Conducts project review and closure.
 - `lessons_learned` (array of strings, required): Lessons learned
 - `next_steps` (array of strings, optional): Recommended next steps
 
+### Additional Define Phase Tools
+
+#### `create_project_charter`
+Creates a comprehensive Six Sigma project charter with full details.
+
+**Parameters:**
+- `project_name` (string, required): Project name
+- `business_case` (string, required): Business case justification
+- `problem_statement` (string, required): Detailed problem statement
+- `goal_statement` (string, required): Specific, measurable goal statement
+- `scope_in` (string, required): What is included in scope
+- `scope_out` (string, required): What is excluded from scope
+- `stakeholders` (array of strings, required): Key stakeholders
+- `team_members` (array of strings, required): Initial team members
+- `champion` (string, required): Project champion/executive sponsor
+- `black_belt` (string, required): Black belt project leader
+- `estimated_cost` (number, required): Estimated project cost
+- `expected_benefits` (number, required): Expected financial benefits
+- `timeline` (string, required): Project timeline
+- `success_metrics` (array of strings, required): Success measurement criteria
+- `risks` (array of strings, required): Identified project risks
+
+#### `set_roi_budget`
+Sets ROI and budget parameters for Six Sigma project.
+
+**Parameters:**
+- `project_id` (string, required): Project ID
+- `total_budget` (number, required): Total project budget
+- `expected_benefits` (number, required): Expected financial benefits
+- `implementation_cost` (number, required): Implementation cost
+- `payback_period_months` (number, required): Expected payback period in months
+- `cost_breakdown` (array of objects, required): Cost breakdown by category
+- `benefit_breakdown` (array of objects, required): Benefit breakdown by category
+- `risk_adjustment_factor` (number, required): Risk adjustment factor (0.8-1.2)
+
+### Additional Analyze Phase Tools
+
+#### `cause_effect_analysis`
+Performs cause and effect analysis using fishbone diagram methodology.
+
+**Parameters:**
+- `problem_statement` (string, required): The problem to analyze
+- `manpower_causes` (array of strings, required): Causes related to manpower
+- `method_causes` (array of strings, required): Causes related to methods/processes
+- `machine_causes` (array of strings, required): Causes related to equipment/machines
+- `material_causes` (array of strings, required): Causes related to materials
+- `measurement_causes` (array of strings, optional): Causes related to measurement systems
+- `environment_causes` (array of strings, optional): Causes related to environment
+- `root_causes_identified` (array of strings, optional): Identified root causes
+
+### Additional Improve Phase Tools
+
+#### `generate_solutions`
+Generates creative solution ideas for Six Sigma improvement opportunities.
+
+**Parameters:**
+- `problem_area` (string, required): The problem area to solve
+- `root_causes` (array of strings, required): Identified root causes
+- `solution_category` (string, required): Category: technical, process, organizational, cultural
+- `creativity_level` (number, required): Creativity level (1-5, where 5 is most creative)
+- `constraints` (array of strings, optional): Solution constraints and limitations
+- `existing_solutions` (array of strings, optional): Already tried solutions to avoid
+
+#### `update_fmea`
+Updates FMEA analysis with improvement actions and revised risk priority numbers.
+
+**Parameters:**
+- `system_component` (string, required): System or component being analyzed
+- `failure_modes` (array of strings, required): Failure modes identified
+- `current_rpn` (array of numbers, required): Current Risk Priority Numbers
+- `improvement_actions` (array of strings, required): Improvement actions implemented
+- `revised_rpn` (array of numbers, required): Revised Risk Priority Numbers after improvements
+- `responsible_parties` (array of strings, required): Parties responsible for actions
+- `completion_dates` (array of strings, required): Target completion dates
+
 ## Integration with AI Assistants
 
 This MCP server can be integrated with any MCP-compatible AI assistant, such as:

@@ -97,6 +97,17 @@ func (h *SixSigmaHandler) RegisterTools(s *server.MCPServer) {
 	s.AddTool(h.createControlPlanTool(), h.createControlPlanHandler())
 	s.AddTool(h.controlChartsTool(), h.controlChartsHandler())
 	s.AddTool(h.projectReviewTool(), h.projectReviewHandler())
+
+	// Additional Define Phase Tools
+	s.AddTool(h.createProjectCharterTool(), h.createProjectCharterHandler())
+	s.AddTool(h.setROIBudgetTool(), h.setROIBudgetHandler())
+
+	// Additional Analyze Phase Tools
+	s.AddTool(h.causeEffectAnalysisTool(), h.causeEffectAnalysisHandler())
+
+	// Additional Improve Phase Tools
+	s.AddTool(h.generateSolutionsTool(), h.generateSolutionsHandler())
+	s.AddTool(h.updateFMEATool(), h.updateFMEAToolHandler())
 }
 
 // createProjectTool creates a new Six Sigma project tool definition
@@ -1775,6 +1786,480 @@ func (h *SixSigmaHandler) projectReviewHandler() server.ToolHandlerFunc {
 		return &mcp.CallToolResult{
 			Content: []mcp.Content{
 				mcp.NewTextContent(fmt.Sprintf("Project Review Results:\n%s", string(resultJSON))),
+			},
+		}, nil
+	}
+}
+
+// createProjectCharterTool creates a comprehensive project charter
+func (h *SixSigmaHandler) createProjectCharterTool() mcp.Tool {
+	return mcp.NewTool("create_project_charter",
+		mcp.WithDescription("Create a comprehensive Six Sigma project charter with full details"),
+		mcp.WithString("project_name", mcp.Description("Project name"), mcp.Required()),
+		mcp.WithString("business_case", mcp.Description("Business case justification"), mcp.Required()),
+		mcp.WithString("problem_statement", mcp.Description("Detailed problem statement"), mcp.Required()),
+		mcp.WithString("goal_statement", mcp.Description("Specific, measurable goal statement"), mcp.Required()),
+		mcp.WithString("scope_in", mcp.Description("What is included in scope"), mcp.Required()),
+		mcp.WithString("scope_out", mcp.Description("What is excluded from scope"), mcp.Required()),
+		mcp.WithArray("stakeholders", mcp.Description("Key stakeholders"), mcp.WithStringItems(), mcp.Required()),
+		mcp.WithArray("team_members", mcp.Description("Initial team members"), mcp.WithStringItems(), mcp.Required()),
+		mcp.WithString("champion", mcp.Description("Project champion/executive sponsor"), mcp.Required()),
+		mcp.WithString("black_belt", mcp.Description("Black belt project leader"), mcp.Required()),
+		mcp.WithNumber("estimated_cost", mcp.Description("Estimated project cost"), mcp.Required()),
+		mcp.WithNumber("expected_benefits", mcp.Description("Expected financial benefits"), mcp.Required()),
+		mcp.WithString("timeline", mcp.Description("Project timeline"), mcp.Required()),
+		mcp.WithArray("success_metrics", mcp.Description("Success measurement criteria"), mcp.WithStringItems(), mcp.Required()),
+		mcp.WithArray("risks", mcp.Description("Identified project risks"), mcp.WithStringItems(), mcp.Required()),
+	)
+}
+
+// createProjectCharterHandler handles comprehensive project charter creation
+func (h *SixSigmaHandler) createProjectCharterHandler() server.ToolHandlerFunc {
+	return func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		var params struct {
+			ProjectName     string        `json:"project_name"`
+			BusinessCase    string        `json:"business_case"`
+			ProblemStatement string        `json:"problem_statement"`
+			GoalStatement   string        `json:"goal_statement"`
+			ScopeIn         string        `json:"scope_in"`
+			ScopeOut        string        `json:"scope_out"`
+			Stakeholders    []interface{} `json:"stakeholders"`
+			TeamMembers     []interface{} `json:"team_members"`
+			Champion        string        `json:"champion"`
+			BlackBelt       string        `json:"black_belt"`
+			EstimatedCost   float64       `json:"estimated_cost"`
+			ExpectedBenefits float64      `json:"expected_benefits"`
+			Timeline        string        `json:"timeline"`
+			SuccessMetrics  []interface{} `json:"success_metrics"`
+			Risks           []interface{} `json:"risks"`
+		}
+
+		args, ok := request.Params.Arguments.(map[string]interface{})
+		if !ok {
+			return nil, fmt.Errorf("invalid arguments type")
+		}
+
+		argsBytes, err := json.Marshal(args)
+		if err != nil {
+			return nil, fmt.Errorf("failed to marshal arguments: %w", err)
+		}
+
+		if err := json.Unmarshal(argsBytes, &params); err != nil {
+			return nil, fmt.Errorf("invalid parameters: %w", err)
+		}
+
+		// Calculate ROI
+		roi := 0.0
+		if params.EstimatedCost > 0 {
+			roi = (params.ExpectedBenefits - params.EstimatedCost) / params.EstimatedCost * 100
+		}
+
+		charter := map[string]interface{}{
+			"project_name":        params.ProjectName,
+			"business_case":       params.BusinessCase,
+			"problem_statement":   params.ProblemStatement,
+			"goal_statement":      params.GoalStatement,
+			"scope": map[string]interface{}{
+				"in":  params.ScopeIn,
+				"out": params.ScopeOut,
+			},
+			"stakeholders":        params.Stakeholders,
+			"team": map[string]interface{}{
+				"champion":    params.Champion,
+				"black_belt":  params.BlackBelt,
+				"members":     params.TeamMembers,
+			},
+			"financials": map[string]interface{}{
+				"estimated_cost":     params.EstimatedCost,
+				"expected_benefits":  params.ExpectedBenefits,
+				"roi_percentage":     roi,
+			},
+			"timeline":            params.Timeline,
+			"success_metrics":     params.SuccessMetrics,
+			"risks_assessment":    params.Risks,
+			"approval_required":   true,
+			"status":              "Draft - Pending Approval",
+		}
+
+		resultJSON, _ := json.MarshalIndent(charter, "", "  ")
+		return &mcp.CallToolResult{
+			Content: []mcp.Content{
+				mcp.NewTextContent(fmt.Sprintf("Comprehensive Project Charter Created:\n%s", string(resultJSON))),
+			},
+		}, nil
+	}
+}
+
+// setROIBudgetTool sets ROI and budget parameters for a project
+func (h *SixSigmaHandler) setROIBudgetTool() mcp.Tool {
+	return mcp.NewTool("set_roi_budget",
+		mcp.WithDescription("Set ROI and budget parameters for Six Sigma project"),
+		mcp.WithString("project_id", mcp.Description("Project ID"), mcp.Required()),
+		mcp.WithNumber("total_budget", mcp.Description("Total project budget"), mcp.Required()),
+		mcp.WithNumber("expected_benefits", mcp.Description("Expected financial benefits"), mcp.Required()),
+		mcp.WithNumber("implementation_cost", mcp.Description("Implementation cost"), mcp.Required()),
+		mcp.WithNumber("payback_period_months", mcp.Description("Expected payback period in months"), mcp.Required()),
+		mcp.WithArray("cost_breakdown", mcp.Description("Cost breakdown by category"), mcp.Items(map[string]any{"type": "object"}), mcp.Required()),
+		mcp.WithArray("benefit_breakdown", mcp.Description("Benefit breakdown by category"), mcp.Items(map[string]any{"type": "object"}), mcp.Required()),
+		mcp.WithNumber("risk_adjustment_factor", mcp.Description("Risk adjustment factor (0.8-1.2)"), mcp.Required()),
+	)
+}
+
+// setROIBudgetHandler handles ROI and budget setting
+func (h *SixSigmaHandler) setROIBudgetHandler() server.ToolHandlerFunc {
+	return func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		var params struct {
+			ProjectID            string        `json:"project_id"`
+			TotalBudget          float64       `json:"total_budget"`
+			ExpectedBenefits     float64       `json:"expected_benefits"`
+			ImplementationCost   float64       `json:"implementation_cost"`
+			PaybackPeriodMonths  float64       `json:"payback_period_months"`
+			CostBreakdown        []interface{} `json:"cost_breakdown"`
+			BenefitBreakdown     []interface{} `json:"benefit_breakdown"`
+			RiskAdjustmentFactor float64       `json:"risk_adjustment_factor"`
+		}
+
+		args, ok := request.Params.Arguments.(map[string]interface{})
+		if !ok {
+			return nil, fmt.Errorf("invalid arguments type")
+		}
+
+		argsBytes, err := json.Marshal(args)
+		if err != nil {
+			return nil, fmt.Errorf("failed to marshal arguments: %w", err)
+		}
+
+		if err := json.Unmarshal(argsBytes, &params); err != nil {
+			return nil, fmt.Errorf("invalid parameters: %w", err)
+		}
+
+		// Calculate ROI metrics
+		grossROI := 0.0
+		if params.TotalBudget > 0 {
+			grossROI = (params.ExpectedBenefits / params.TotalBudget - 1) * 100
+		}
+
+		netROI := grossROI * params.RiskAdjustmentFactor
+
+		monthlySavings := params.ExpectedBenefits / params.PaybackPeriodMonths
+
+		breakEvenPoint := params.TotalBudget / monthlySavings
+
+		budgetAnalysis := map[string]interface{}{
+			"project_id":              params.ProjectID,
+			"total_budget":            params.TotalBudget,
+			"expected_benefits":       params.ExpectedBenefits,
+			"implementation_cost":     params.ImplementationCost,
+			"payback_period_months":   params.PaybackPeriodMonths,
+			"roi_analysis": map[string]interface{}{
+				"gross_roi_percentage": grossROI,
+				"net_roi_percentage":   netROI,
+				"monthly_savings":       monthlySavings,
+				"break_even_months":     breakEvenPoint,
+				"risk_adjustment_used":  params.RiskAdjustmentFactor,
+			},
+			"cost_breakdown":          params.CostBreakdown,
+			"benefit_breakdown":       params.BenefitBreakdown,
+			"recommendation":          "Approve project if ROI > 25% and payback < 12 months",
+		}
+
+		resultJSON, _ := json.MarshalIndent(budgetAnalysis, "", "  ")
+		return &mcp.CallToolResult{
+			Content: []mcp.Content{
+				mcp.NewTextContent(fmt.Sprintf("ROI and Budget Analysis:\n%s", string(resultJSON))),
+			},
+		}, nil
+	}
+}
+
+// causeEffectAnalysisTool performs cause and effect analysis (fishbone diagram)
+func (h *SixSigmaHandler) causeEffectAnalysisTool() mcp.Tool {
+	return mcp.NewTool("cause_effect_analysis",
+		mcp.WithDescription("Perform cause and effect analysis using fishbone diagram methodology"),
+		mcp.WithString("problem_statement", mcp.Description("The problem to analyze"), mcp.Required()),
+		mcp.WithArray("manpower_causes", mcp.Description("Causes related to manpower"), mcp.WithStringItems(), mcp.Required()),
+		mcp.WithArray("method_causes", mcp.Description("Causes related to methods/processes"), mcp.WithStringItems(), mcp.Required()),
+		mcp.WithArray("machine_causes", mcp.Description("Causes related to equipment/machines"), mcp.WithStringItems(), mcp.Required()),
+		mcp.WithArray("material_causes", mcp.Description("Causes related to materials"), mcp.WithStringItems(), mcp.Required()),
+		mcp.WithArray("measurement_causes", mcp.Description("Causes related to measurement systems"), mcp.WithStringItems()),
+		mcp.WithArray("environment_causes", mcp.Description("Causes related to environment"), mcp.WithStringItems()),
+		mcp.WithArray("root_causes_identified", mcp.Description("Identified root causes"), mcp.WithStringItems()),
+	)
+}
+
+// causeEffectAnalysisHandler handles cause and effect analysis
+func (h *SixSigmaHandler) causeEffectAnalysisHandler() server.ToolHandlerFunc {
+	return func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		var params struct {
+			ProblemStatement   string        `json:"problem_statement"`
+			ManpowerCauses     []interface{} `json:"manpower_causes"`
+			MethodCauses       []interface{} `json:"method_causes"`
+			MachineCauses      []interface{} `json:"machine_causes"`
+			MaterialCauses     []interface{} `json:"material_causes"`
+			MeasurementCauses  []interface{} `json:"measurement_causes,omitempty"`
+			EnvironmentCauses  []interface{} `json:"environment_causes,omitempty"`
+			RootCausesIdentified []interface{} `json:"root_causes_identified,omitempty"`
+		}
+
+		args, ok := request.Params.Arguments.(map[string]interface{})
+		if !ok {
+			return nil, fmt.Errorf("invalid arguments type")
+		}
+
+		argsBytes, err := json.Marshal(args)
+		if err != nil {
+			return nil, fmt.Errorf("failed to marshal arguments: %w", err)
+		}
+
+		if err := json.Unmarshal(argsBytes, &params); err != nil {
+			return nil, fmt.Errorf("invalid parameters: %w", err)
+		}
+
+		analysis := map[string]interface{}{
+			"problem_statement": params.ProblemStatement,
+			"fishbone_analysis": map[string]interface{}{
+				"manpower": map[string]interface{}{
+					"causes": params.ManpowerCauses,
+					"count":  len(params.ManpowerCauses),
+				},
+				"method": map[string]interface{}{
+					"causes": params.MethodCauses,
+					"count":  len(params.MethodCauses),
+				},
+				"machine": map[string]interface{}{
+					"causes": params.MachineCauses,
+					"count":  len(params.MachineCauses),
+				},
+				"material": map[string]interface{}{
+					"causes": params.MaterialCauses,
+					"count":  len(params.MaterialCauses),
+				},
+				"measurement": map[string]interface{}{
+					"causes": params.MeasurementCauses,
+					"count":  len(params.MeasurementCauses),
+				},
+				"environment": map[string]interface{}{
+					"causes": params.EnvironmentCauses,
+					"count":  len(params.EnvironmentCauses),
+				},
+			},
+			"root_causes_identified": params.RootCausesIdentified,
+			"total_causes_identified": len(params.ManpowerCauses) + len(params.MethodCauses) + len(params.MachineCauses) + len(params.MaterialCauses) + len(params.MeasurementCauses) + len(params.EnvironmentCauses),
+			"next_steps":             "Prioritize root causes and develop action plans",
+			"recommendation":         "Focus improvement efforts on the most impactful root causes",
+		}
+
+		resultJSON, _ := json.MarshalIndent(analysis, "", "  ")
+		return &mcp.CallToolResult{
+			Content: []mcp.Content{
+				mcp.NewTextContent(fmt.Sprintf("Cause and Effect Analysis (Fishbone Diagram):\n%s", string(resultJSON))),
+			},
+		}, nil
+	}
+}
+
+// generateSolutionsTool generates solution ideas for identified problems
+func (h *SixSigmaHandler) generateSolutionsTool() mcp.Tool {
+	return mcp.NewTool("generate_solutions",
+		mcp.WithDescription("Generate creative solution ideas for Six Sigma improvement opportunities"),
+		mcp.WithString("problem_area", mcp.Description("The problem area to solve"), mcp.Required()),
+		mcp.WithArray("root_causes", mcp.Description("Identified root causes"), mcp.WithStringItems(), mcp.Required()),
+		mcp.WithString("solution_category", mcp.Description("Category: technical, process, organizational, cultural"), mcp.Required()),
+		mcp.WithNumber("creativity_level", mcp.Description("Creativity level (1-5, where 5 is most creative)"), mcp.Required()),
+		mcp.WithArray("constraints", mcp.Description("Solution constraints and limitations"), mcp.WithStringItems()),
+		mcp.WithArray("existing_solutions", mcp.Description("Already tried solutions to avoid"), mcp.WithStringItems()),
+	)
+}
+
+// generateSolutionsHandler handles solution generation
+func (h *SixSigmaHandler) generateSolutionsHandler() server.ToolHandlerFunc {
+	return func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		var params struct {
+			ProblemArea      string        `json:"problem_area"`
+			RootCauses       []interface{} `json:"root_causes"`
+			SolutionCategory string        `json:"solution_category"`
+			CreativityLevel  float64       `json:"creativity_level"`
+			Constraints      []interface{} `json:"constraints,omitempty"`
+			ExistingSolutions []interface{} `json:"existing_solutions,omitempty"`
+		}
+
+		args, ok := request.Params.Arguments.(map[string]interface{})
+		if !ok {
+			return nil, fmt.Errorf("invalid arguments type")
+		}
+
+		argsBytes, err := json.Marshal(args)
+		if err != nil {
+			return nil, fmt.Errorf("failed to marshal arguments: %w", err)
+		}
+
+		if err := json.Unmarshal(argsBytes, &params); err != nil {
+			return nil, fmt.Errorf("invalid parameters: %w", err)
+		}
+
+		// Generate solution ideas based on category and creativity level
+		var solutionIdeas []string
+
+		switch params.SolutionCategory {
+		case "technical":
+			solutionIdeas = []string{
+				"Implement automated quality inspection systems",
+				"Redesign process to eliminate manual handling",
+				"Upgrade equipment with latest technology",
+				"Implement statistical process control",
+				"Use design of experiments to optimize parameters",
+			}
+		case "process":
+			solutionIdeas = []string{
+				"Streamline workflow to reduce handoffs",
+				"Implement standard work procedures",
+				"Create visual management systems",
+				"Establish pull systems to reduce inventory",
+				"Cross-train team members for flexibility",
+			}
+		case "organizational":
+			solutionIdeas = []string{
+				"Restructure teams for better collaboration",
+				"Implement recognition and reward systems",
+				"Provide training and skill development",
+				"Establish clear accountability matrices",
+				"Create feedback loops for continuous improvement",
+			}
+		case "cultural":
+			solutionIdeas = []string{
+				"Launch change management campaigns",
+				"Establish leadership commitment programs",
+				"Create employee suggestion systems",
+				"Implement knowledge sharing platforms",
+				"Develop continuous improvement mindsets",
+			}
+		default:
+			solutionIdeas = []string{
+				"Conduct brainstorming sessions with cross-functional teams",
+				"Research best practices from industry leaders",
+				"Pilot potential solutions on small scale",
+				"Gather feedback from stakeholders",
+				"Develop implementation roadmaps",
+			}
+		}
+
+		// Add creativity-based ideas
+		if params.CreativityLevel >= 4 {
+			solutionIdeas = append(solutionIdeas,
+				"Explore disruptive technology applications",
+				"Consider complete process reengineering",
+				"Partner with innovative startups",
+				"Apply TRIZ methodology for inventive solutions",
+			)
+		}
+
+		solutions := map[string]interface{}{
+			"problem_area":       params.ProblemArea,
+			"root_causes":        params.RootCauses,
+			"solution_category":  params.SolutionCategory,
+			"creativity_level":   params.CreativityLevel,
+			"constraints":        params.Constraints,
+			"existing_solutions": params.ExistingSolutions,
+			"generated_ideas":    solutionIdeas,
+			"recommendation":     "Evaluate solutions using feasibility, impact, and cost-benefit analysis",
+			"next_steps":         "Conduct feasibility analysis and pilot testing",
+		}
+
+		resultJSON, _ := json.MarshalIndent(solutions, "", "  ")
+		return &mcp.CallToolResult{
+			Content: []mcp.Content{
+				mcp.NewTextContent(fmt.Sprintf("Solution Generation Results:\n%s", string(resultJSON))),
+			},
+		}, nil
+	}
+}
+
+// updateFMEATool updates FMEA analysis with improvement actions
+func (h *SixSigmaHandler) updateFMEATool() mcp.Tool {
+	return mcp.NewTool("update_fmea",
+		mcp.WithDescription("Update FMEA analysis with improvement actions and revised risk priority numbers"),
+		mcp.WithString("system_component", mcp.Description("System or component being analyzed"), mcp.Required()),
+		mcp.WithArray("failure_modes", mcp.Description("Failure modes identified"), mcp.WithStringItems(), mcp.Required()),
+		mcp.WithArray("current_rpn", mcp.Description("Current Risk Priority Numbers"), mcp.WithNumberItems(), mcp.Required()),
+		mcp.WithArray("improvement_actions", mcp.Description("Improvement actions implemented"), mcp.WithStringItems(), mcp.Required()),
+		mcp.WithArray("revised_rpn", mcp.Description("Revised Risk Priority Numbers after improvements"), mcp.WithNumberItems(), mcp.Required()),
+		mcp.WithArray("responsible_parties", mcp.Description("Parties responsible for actions"), mcp.WithStringItems(), mcp.Required()),
+		mcp.WithArray("completion_dates", mcp.Description("Target completion dates"), mcp.WithStringItems(), mcp.Required()),
+	)
+}
+
+// updateFMEAToolHandler handles FMEA updates
+func (h *SixSigmaHandler) updateFMEAToolHandler() server.ToolHandlerFunc {
+	return func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		var params struct {
+			SystemComponent   string        `json:"system_component"`
+			FailureModes      []interface{} `json:"failure_modes"`
+			CurrentRPN        []interface{} `json:"current_rpn"`
+			ImprovementActions []interface{} `json:"improvement_actions"`
+			RevisedRPN        []interface{} `json:"revised_rpn"`
+			ResponsibleParties []interface{} `json:"responsible_parties"`
+			CompletionDates   []interface{} `json:"completion_dates"`
+		}
+
+		args, ok := request.Params.Arguments.(map[string]interface{})
+		if !ok {
+			return nil, fmt.Errorf("invalid arguments type")
+		}
+
+		argsBytes, err := json.Marshal(args)
+		if err != nil {
+			return nil, fmt.Errorf("failed to marshal arguments: %w", err)
+		}
+
+		if err := json.Unmarshal(argsBytes, &params); err != nil {
+			return nil, fmt.Errorf("invalid parameters: %w", err)
+		}
+
+		// Calculate improvement metrics
+		totalImprovement := 0.0
+		highRiskReductions := 0
+		for i := 0; i < len(params.CurrentRPN) && i < len(params.RevisedRPN); i++ {
+			current, ok1 := params.CurrentRPN[i].(float64)
+			revised, ok2 := params.RevisedRPN[i].(float64)
+			if ok1 && ok2 {
+				if current >= 100 && revised < 100 { // Reduced from high risk
+					highRiskReductions++
+				}
+				totalImprovement += current - revised
+			}
+		}
+
+		averageImprovement := 0.0
+		if len(params.CurrentRPN) > 0 {
+			averageImprovement = totalImprovement / float64(len(params.CurrentRPN))
+		}
+
+		fmeaUpdate := map[string]interface{}{
+			"system_component":     params.SystemComponent,
+			"fmea_updates": map[string]interface{}{
+				"failure_modes_analyzed": len(params.FailureModes),
+				"improvement_actions":    params.ImprovementActions,
+				"responsible_parties":    params.ResponsibleParties,
+				"completion_dates":       params.CompletionDates,
+			},
+			"risk_reduction_analysis": map[string]interface{}{
+				"total_rpn_improvement":    totalImprovement,
+				"average_rpn_improvement":  averageImprovement,
+				"high_risk_reductions":     highRiskReductions,
+				"current_vs_revised_rpn": map[string]interface{}{
+					"before": params.CurrentRPN,
+					"after":  params.RevisedRPN,
+				},
+			},
+			"effectiveness_assessment": "Significant risk reduction achieved",
+			"recommendation":           "Continue monitoring and update FMEA as new failure modes are identified",
+			"next_steps":               "Implement monitoring plan for revised failure modes",
+		}
+
+		resultJSON, _ := json.MarshalIndent(fmeaUpdate, "", "  ")
+		return &mcp.CallToolResult{
+			Content: []mcp.Content{
+				mcp.NewTextContent(fmt.Sprintf("FMEA Update Analysis:\n%s", string(resultJSON))),
 			},
 		}, nil
 	}
