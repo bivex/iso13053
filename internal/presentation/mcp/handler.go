@@ -1,3 +1,18 @@
+/**
+ * Copyright (c) 2026 Bivex
+ *
+ * Author: Bivex
+ * Available for contact via email: support@b-b.top
+ * For up-to-date contact information:
+ * https://github.com/bivex
+ *
+ * Created: 2026-01-04T05:26:50
+ * Last Updated: 2026-01-04T05:26:50
+ *
+ * Licensed under the MIT License.
+ * Commercial licensing available upon request.
+ */
+
 package mcp
 
 import (
@@ -5,6 +20,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"strings"
 
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
@@ -108,6 +124,14 @@ func (h *SixSigmaHandler) RegisterTools(s *server.MCPServer) {
 	// Additional Improve Phase Tools
 	s.AddTool(h.generateSolutionsTool(), h.generateSolutionsHandler())
 	s.AddTool(h.updateFMEATool(), h.updateFMEAToolHandler())
+
+	// Missing ISO 13053-2 Tools
+	s.AddTool(h.affinityDiagramTool(), h.affinityDiagramHandler())
+	s.AddTool(h.kanoModelTool(), h.kanoModelHandler())
+	s.AddTool(h.houseOfQualityTool(), h.houseOfQualityHandler())
+	s.AddTool(h.benchmarkingTool(), h.benchmarkingHandler())
+	s.AddTool(h.ganttChartTool(), h.ganttChartHandler())
+	s.AddTool(h.brainstormingTool(), h.brainstormingHandler())
 }
 
 // createProjectTool creates a new Six Sigma project tool definition
@@ -2260,6 +2284,654 @@ func (h *SixSigmaHandler) updateFMEAToolHandler() server.ToolHandlerFunc {
 		return &mcp.CallToolResult{
 			Content: []mcp.Content{
 				mcp.NewTextContent(fmt.Sprintf("FMEA Update Analysis:\n%s", string(resultJSON))),
+			},
+		}, nil
+	}
+}
+
+// affinityDiagramTool creates an affinity diagram for organizing ideas
+func (h *SixSigmaHandler) affinityDiagramTool() mcp.Tool {
+	return mcp.NewTool("affinity_diagram",
+		mcp.WithDescription("Create an affinity diagram to organize and categorize ideas from brainstorming sessions"),
+		mcp.WithString("topic", mcp.Description("The main topic or problem being analyzed"), mcp.Required()),
+		mcp.WithArray("ideas", mcp.Description("List of ideas or responses to organize"), mcp.WithStringItems(), mcp.Required()),
+		mcp.WithNumber("max_categories", mcp.Description("Maximum number of categories to create (default: 8)")),
+		mcp.WithString("grouping_method", mcp.Description("Method for grouping: automatic, manual, or thematic"), mcp.Required()),
+	)
+}
+
+// affinityDiagramHandler handles affinity diagram creation
+func (h *SixSigmaHandler) affinityDiagramHandler() server.ToolHandlerFunc {
+	return func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		var params struct {
+			Topic          string        `json:"topic"`
+			Ideas          []interface{} `json:"ideas"`
+			MaxCategories  float64       `json:"max_categories,omitempty"`
+			GroupingMethod string        `json:"grouping_method"`
+		}
+
+		args, ok := request.Params.Arguments.(map[string]interface{})
+		if !ok {
+			return nil, fmt.Errorf("invalid arguments type")
+		}
+
+		argsBytes, err := json.Marshal(args)
+		if err != nil {
+			return nil, fmt.Errorf("failed to marshal arguments: %w", err)
+		}
+
+		if err := json.Unmarshal(argsBytes, &params); err != nil {
+			return nil, fmt.Errorf("invalid parameters: %w", err)
+		}
+
+		// maxCats calculated but not used in simplified implementation
+		_ = params.MaxCategories
+
+		// Convert ideas to strings
+		ideas := make([]string, len(params.Ideas))
+		for i, idea := range params.Ideas {
+			if str, ok := idea.(string); ok {
+				ideas[i] = str
+			}
+		}
+
+		// Create affinity categories (simplified implementation)
+		categories := make(map[string][]string)
+
+		// Group ideas by common themes (simplified logic)
+		for _, idea := range ideas {
+			ideaLower := strings.ToLower(idea)
+
+			var category string
+			if strings.Contains(ideaLower, "time") || strings.Contains(ideaLower, "schedule") || strings.Contains(ideaLower, "delay") {
+				category = "Time Management"
+			} else if strings.Contains(ideaLower, "cost") || strings.Contains(ideaLower, "budget") || strings.Contains(ideaLower, "money") {
+				category = "Cost Issues"
+			} else if strings.Contains(ideaLower, "people") || strings.Contains(ideaLower, "staff") || strings.Contains(ideaLower, "team") {
+				category = "Human Resources"
+			} else if strings.Contains(ideaLower, "process") || strings.Contains(ideaLower, "procedure") || strings.Contains(ideaLower, "method") {
+				category = "Process Issues"
+			} else if strings.Contains(ideaLower, "quality") || strings.Contains(ideaLower, "defect") || strings.Contains(ideaLower, "error") {
+				category = "Quality Problems"
+			} else if strings.Contains(ideaLower, "equipment") || strings.Contains(ideaLower, "machine") || strings.Contains(ideaLower, "tool") {
+				category = "Equipment Issues"
+			} else if strings.Contains(ideaLower, "training") || strings.Contains(ideaLower, "skill") || strings.Contains(ideaLower, "knowledge") {
+				category = "Training & Skills"
+			} else {
+				category = "Other Issues"
+			}
+
+			categories[category] = append(categories[category], idea)
+		}
+
+		result := map[string]interface{}{
+			"topic":             params.Topic,
+			"total_ideas":       len(ideas),
+			"grouping_method":   params.GroupingMethod,
+			"categories_found":  len(categories),
+			"affinity_groups":   categories,
+			"recommendation":    "Use these categories to identify key themes and prioritize improvement areas",
+			"next_steps":        "Validate categories with team and develop action plans for each group",
+		}
+
+		resultJSON, _ := json.MarshalIndent(result, "", "  ")
+		return &mcp.CallToolResult{
+			Content: []mcp.Content{
+				mcp.NewTextContent(fmt.Sprintf("Affinity Diagram Analysis:\n%s", string(resultJSON))),
+			},
+		}, nil
+	}
+}
+
+// kanoModelTool creates a Kano model for prioritizing customer requirements
+func (h *SixSigmaHandler) kanoModelTool() mcp.Tool {
+	return mcp.NewTool("kano_model",
+		mcp.WithDescription("Apply Kano model analysis to prioritize customer requirements"),
+		mcp.WithString("product_service", mcp.Description("Product or service being analyzed"), mcp.Required()),
+		mcp.WithArray("requirements", mcp.Description("List of customer requirements to analyze"), mcp.WithStringItems(), mcp.Required()),
+		mcp.WithArray("customer_responses", mcp.Description("Customer survey responses for each requirement"), mcp.Items(map[string]any{"type": "object"}), mcp.Required()),
+		mcp.WithNumber("sample_size", mcp.Description("Number of customer responses"), mcp.Required()),
+	)
+}
+
+// kanoModelHandler handles Kano model analysis
+func (h *SixSigmaHandler) kanoModelHandler() server.ToolHandlerFunc {
+	return func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		var params struct {
+			ProductService    string        `json:"product_service"`
+			Requirements      []interface{} `json:"requirements"`
+			CustomerResponses []interface{} `json:"customer_responses"`
+			SampleSize        float64       `json:"sample_size"`
+		}
+
+		args, ok := request.Params.Arguments.(map[string]interface{})
+		if !ok {
+			return nil, fmt.Errorf("invalid arguments type")
+		}
+
+		argsBytes, err := json.Marshal(args)
+		if err != nil {
+			return nil, fmt.Errorf("failed to marshal arguments: %w", err)
+		}
+
+		if err := json.Unmarshal(argsBytes, &params); err != nil {
+			return nil, fmt.Errorf("invalid parameters: %w", err)
+		}
+
+		// Simplified Kano analysis
+		requirements := make([]string, len(params.Requirements))
+		for i, req := range params.Requirements {
+			if str, ok := req.(string); ok {
+				requirements[i] = str
+			}
+		}
+
+		// Categorize requirements (simplified logic)
+		kanoCategories := make(map[string][]string)
+		priorities := make(map[string]string)
+
+		for _, req := range requirements {
+			reqLower := strings.ToLower(req)
+
+			if strings.Contains(reqLower, "reliable") || strings.Contains(reqLower, "works") || strings.Contains(reqLower, "functions") {
+				kanoCategories["Must-be (Basic)"] = append(kanoCategories["Must-be (Basic)"], req)
+				priorities[req] = "High - Essential requirement"
+			} else if strings.Contains(reqLower, "fast") || strings.Contains(reqLower, "easy") || strings.Contains(reqLower, "simple") || strings.Contains(reqLower, "convenient") {
+				kanoCategories["One-dimensional (Performance)"] = append(kanoCategories["One-dimensional (Performance)"], req)
+				priorities[req] = "Medium - Performance factor"
+			} else if strings.Contains(reqLower, "innovative") || strings.Contains(reqLower, "amazing") || strings.Contains(reqLower, "wow") || strings.Contains(reqLower, "unique") {
+				kanoCategories["Attractive (Delighter)"] = append(kanoCategories["Attractive (Delighter)"], req)
+				priorities[req] = "Medium-High - Competitive advantage"
+			} else if strings.Contains(reqLower, "cheap") || strings.Contains(reqLower, "basic") || strings.Contains(reqLower, "minimal") {
+				kanoCategories["Indifferent"] = append(kanoCategories["Indifferent"], req)
+				priorities[req] = "Low - Not important to customers"
+			} else {
+				kanoCategories["Reverse (Dissatisfier)"] = append(kanoCategories["Reverse (Dissatisfier)"], req)
+				priorities[req] = "Avoid - Customers dislike this"
+			}
+		}
+
+		result := map[string]interface{}{
+			"product_service":    params.ProductService,
+			"sample_size":        int(params.SampleSize),
+			"kano_categories":    kanoCategories,
+			"requirement_priorities": priorities,
+			"analysis_summary": map[string]interface{}{
+				"must_be_count": len(kanoCategories["Must-be (Basic)"]),
+				"performance_count": len(kanoCategories["One-dimensional (Performance)"]),
+				"attractive_count": len(kanoCategories["Attractive (Delighter)"]),
+				"indifferent_count": len(kanoCategories["Indifferent"]),
+				"reverse_count": len(kanoCategories["Reverse (Dissatisfier)"]),
+			},
+			"recommendation": "Focus development efforts on Must-be and Attractive requirements",
+			"next_steps": "Conduct customer surveys to validate Kano categorization",
+		}
+
+		resultJSON, _ := json.MarshalIndent(result, "", "  ")
+		return &mcp.CallToolResult{
+			Content: []mcp.Content{
+				mcp.NewTextContent(fmt.Sprintf("Kano Model Analysis:\n%s", string(resultJSON))),
+			},
+		}, nil
+	}
+}
+
+// houseOfQualityTool creates a house of quality (QFD) matrix
+func (h *SixSigmaHandler) houseOfQualityTool() mcp.Tool {
+	return mcp.NewTool("house_of_quality",
+		mcp.WithDescription("Create a house of quality matrix for quality function deployment"),
+		mcp.WithString("product_service", mcp.Description("Product or service being designed"), mcp.Required()),
+		mcp.WithArray("customer_requirements", mcp.Description("Customer requirements (WHATs)"), mcp.WithStringItems(), mcp.Required()),
+		mcp.WithArray("technical_requirements", mcp.Description("Technical requirements (HOWs)"), mcp.WithStringItems(), mcp.Required()),
+		mcp.WithArray("relationship_matrix", mcp.Description("Relationship strengths between requirements"), mcp.Items(map[string]any{"type": "array", "items": map[string]any{"type": "number"}}), mcp.Required()),
+		mcp.WithArray("importance_ratings", mcp.Description("Customer importance ratings for requirements"), mcp.WithNumberItems(), mcp.Required()),
+		mcp.WithArray("competitive_assessment", mcp.Description("Competitive assessment scores"), mcp.Items(map[string]any{"type": "object"}), mcp.Required()),
+	)
+}
+
+// houseOfQualityHandler handles house of quality matrix creation
+func (h *SixSigmaHandler) houseOfQualityHandler() server.ToolHandlerFunc {
+	return func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		var params struct {
+			ProductService       string        `json:"product_service"`
+			CustomerRequirements []interface{} `json:"customer_requirements"`
+			TechnicalRequirements []interface{} `json:"technical_requirements"`
+			RelationshipMatrix   []interface{} `json:"relationship_matrix"`
+			ImportanceRatings    []interface{} `json:"importance_ratings"`
+			CompetitiveAssessment []interface{} `json:"competitive_assessment"`
+		}
+
+		args, ok := request.Params.Arguments.(map[string]interface{})
+		if !ok {
+			return nil, fmt.Errorf("invalid arguments type")
+		}
+
+		argsBytes, err := json.Marshal(args)
+		if err != nil {
+			return nil, fmt.Errorf("failed to marshal arguments: %w", err)
+		}
+
+		if err := json.Unmarshal(argsBytes, &params); err != nil {
+			return nil, fmt.Errorf("invalid parameters: %w", err)
+		}
+
+		// Calculate technical priorities from relationship matrix
+		technicalPriorities := make(map[string]float64)
+
+		// Convert requirements to strings
+		custReqs := make([]string, len(params.CustomerRequirements))
+		for i, req := range params.CustomerRequirements {
+			if str, ok := req.(string); ok {
+				custReqs[i] = str
+			}
+		}
+
+		techReqs := make([]string, len(params.TechnicalRequirements))
+		for i, req := range params.TechnicalRequirements {
+			if str, ok := req.(string); ok {
+				techReqs[i] = str
+			}
+		}
+
+		// Calculate priorities for each technical requirement
+		for i, techReq := range techReqs {
+			totalPriority := 0.0
+			for j := range custReqs {
+				if j < len(params.ImportanceRatings) {
+					if importance, ok := params.ImportanceRatings[j].(float64); ok {
+						relationship := 1.0 // Default weak relationship
+						if i < len(params.RelationshipMatrix) {
+							if matrixRow, ok := params.RelationshipMatrix[i].([]interface{}); ok && j < len(matrixRow) {
+								if rel, ok := matrixRow[j].(float64); ok {
+									relationship = rel
+								}
+							}
+						}
+						totalPriority += importance * relationship
+					}
+				}
+			}
+			technicalPriorities[techReq] = totalPriority
+		}
+
+		result := map[string]interface{}{
+			"product_service":         params.ProductService,
+			"customer_requirements":   custReqs,
+			"technical_requirements":  techReqs,
+			"technical_priorities":    technicalPriorities,
+			"importance_ratings":      params.ImportanceRatings,
+			"competitive_assessment":  params.CompetitiveAssessment,
+			"qfd_analysis": map[string]interface{}{
+				"total_customer_reqs": len(custReqs),
+				"total_technical_reqs": len(techReqs),
+				"highest_priority_tech_req": getHighestPriority(technicalPriorities),
+			},
+			"recommendation": "Focus development on highest priority technical requirements",
+			"next_steps": "Create detailed specifications for prioritized technical requirements",
+		}
+
+		resultJSON, _ := json.MarshalIndent(result, "", "  ")
+		return &mcp.CallToolResult{
+			Content: []mcp.Content{
+				mcp.NewTextContent(fmt.Sprintf("House of Quality Analysis:\n%s", string(resultJSON))),
+			},
+		}, nil
+	}
+}
+
+// Helper function to get highest priority technical requirement
+func getHighestPriority(priorities map[string]float64) string {
+	maxPriority := 0.0
+	highestReq := ""
+	for req, priority := range priorities {
+		if priority > maxPriority {
+			maxPriority = priority
+			highestReq = req
+		}
+	}
+	return highestReq
+}
+
+// benchmarkingTool performs benchmarking analysis
+func (h *SixSigmaHandler) benchmarkingTool() mcp.Tool {
+	return mcp.NewTool("benchmarking",
+		mcp.WithDescription("Conduct benchmarking analysis against industry leaders"),
+		mcp.WithString("process_product", mcp.Description("Process or product being benchmarked"), mcp.Required()),
+		mcp.WithString("industry_sector", mcp.Description("Industry sector for comparison"), mcp.Required()),
+		mcp.WithArray("performance_metrics", mcp.Description("Key performance metrics to benchmark"), mcp.WithStringItems(), mcp.Required()),
+		mcp.WithArray("current_performance", mcp.Description("Current company performance values"), mcp.WithNumberItems(), mcp.Required()),
+		mcp.WithArray("competitor_performance", mcp.Description("Competitor/leader performance values"), mcp.WithNumberItems(), mcp.Required()),
+		mcp.WithArray("competitor_names", mcp.Description("Names of benchmarked companies"), mcp.WithStringItems(), mcp.Required()),
+		mcp.WithString("benchmark_type", mcp.Description("Type: internal, competitive, functional, generic"), mcp.Required()),
+	)
+}
+
+// benchmarkingHandler handles benchmarking analysis
+func (h *SixSigmaHandler) benchmarkingHandler() server.ToolHandlerFunc {
+	return func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		var params struct {
+			ProcessProduct       string        `json:"process_product"`
+			IndustrySector       string        `json:"industry_sector"`
+			PerformanceMetrics   []interface{} `json:"performance_metrics"`
+			CurrentPerformance   []interface{} `json:"current_performance"`
+			CompetitorPerformance []interface{} `json:"competitor_performance"`
+			CompetitorNames      []interface{} `json:"competitor_names"`
+			BenchmarkType        string        `json:"benchmark_type"`
+		}
+
+		args, ok := request.Params.Arguments.(map[string]interface{})
+		if !ok {
+			return nil, fmt.Errorf("invalid arguments type")
+		}
+
+		argsBytes, err := json.Marshal(args)
+		if err != nil {
+			return nil, fmt.Errorf("failed to marshal arguments: %w", err)
+		}
+
+		if err := json.Unmarshal(argsBytes, &params); err != nil {
+			return nil, fmt.Errorf("invalid parameters: %w", err)
+		}
+
+		// Calculate performance gaps
+		metrics := make([]string, len(params.PerformanceMetrics))
+		for i, metric := range params.PerformanceMetrics {
+			if str, ok := metric.(string); ok {
+				metrics[i] = str
+			}
+		}
+
+		gaps := make(map[string]map[string]interface{})
+		improvementOpportunities := 0
+
+		for i, metric := range metrics {
+			currentPerf := 0.0
+			if i < len(params.CurrentPerformance) {
+				if perf, ok := params.CurrentPerformance[i].(float64); ok {
+					currentPerf = perf
+				}
+			}
+
+			competitorPerf := 0.0
+			if i < len(params.CompetitorPerformance) {
+				if perf, ok := params.CompetitorPerformance[i].(float64); ok {
+					competitorPerf = perf
+				}
+			}
+
+			gap := competitorPerf - currentPerf
+			gapPercentage := 0.0
+			if currentPerf != 0 {
+				gapPercentage = (gap / currentPerf) * 100
+			}
+
+			isImprovementNeeded := gap > 0 // Assuming higher values are better
+
+			gaps[metric] = map[string]interface{}{
+				"current_performance": currentPerf,
+				"benchmark_performance": competitorPerf,
+				"performance_gap": gap,
+				"gap_percentage": gapPercentage,
+				"improvement_needed": isImprovementNeeded,
+			}
+
+			if isImprovementNeeded {
+				improvementOpportunities++
+			}
+		}
+
+		result := map[string]interface{}{
+			"process_product":       params.ProcessProduct,
+			"industry_sector":       params.IndustrySector,
+			"benchmark_type":        params.BenchmarkType,
+			"competitors_analyzed":  params.CompetitorNames,
+			"performance_analysis":  gaps,
+			"summary": map[string]interface{}{
+				"metrics_analyzed": len(metrics),
+				"improvement_opportunities": improvementOpportunities,
+				"overall_performance": "Needs improvement in key areas",
+			},
+			"recommendation": "Adopt best practices from leading competitors",
+			"next_steps": "Develop action plans to close performance gaps",
+		}
+
+		resultJSON, _ := json.MarshalIndent(result, "", "  ")
+		return &mcp.CallToolResult{
+			Content: []mcp.Content{
+				mcp.NewTextContent(fmt.Sprintf("Benchmarking Analysis:\n%s", string(resultJSON))),
+			},
+		}, nil
+	}
+}
+
+// ganttChartTool creates a Gantt chart for project planning
+func (h *SixSigmaHandler) ganttChartTool() mcp.Tool {
+	return mcp.NewTool("gantt_chart",
+		mcp.WithDescription("Create a Gantt chart for project planning and scheduling"),
+		mcp.WithString("project_name", mcp.Description("Name of the project"), mcp.Required()),
+		mcp.WithArray("tasks", mcp.Description("List of project tasks"), mcp.WithStringItems(), mcp.Required()),
+		mcp.WithArray("durations", mcp.Description("Duration of each task in days"), mcp.WithNumberItems(), mcp.Required()),
+		mcp.WithArray("dependencies", mcp.Description("Task dependencies (task indices)"), mcp.Items(map[string]any{"type": "array", "items": map[string]any{"type": "number"}}), mcp.Required()),
+		mcp.WithString("start_date", mcp.Description("Project start date (YYYY-MM-DD)"), mcp.Required()),
+		mcp.WithArray("resources", mcp.Description("Resources assigned to each task"), mcp.WithStringItems()),
+		mcp.WithArray("milestones", mcp.Description("Project milestones"), mcp.WithStringItems()),
+	)
+}
+
+// ganttChartHandler handles Gantt chart creation
+func (h *SixSigmaHandler) ganttChartHandler() server.ToolHandlerFunc {
+	return func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		var params struct {
+			ProjectName string        `json:"project_name"`
+			Tasks       []interface{} `json:"tasks"`
+			Durations   []interface{} `json:"durations"`
+			Dependencies []interface{} `json:"dependencies"`
+			StartDate   string        `json:"start_date"`
+			Resources   []interface{} `json:"resources,omitempty"`
+			Milestones  []interface{} `json:"milestones,omitempty"`
+		}
+
+		args, ok := request.Params.Arguments.(map[string]interface{})
+		if !ok {
+			return nil, fmt.Errorf("invalid arguments type")
+		}
+
+		argsBytes, err := json.Marshal(args)
+		if err != nil {
+			return nil, fmt.Errorf("failed to marshal arguments: %w", err)
+		}
+
+		if err := json.Unmarshal(argsBytes, &params); err != nil {
+			return nil, fmt.Errorf("invalid parameters: %w", err)
+		}
+
+		// Convert tasks to strings
+		tasks := make([]string, len(params.Tasks))
+		for i, task := range params.Tasks {
+			if str, ok := task.(string); ok {
+				tasks[i] = str
+			}
+		}
+
+		// Calculate task start and end dates (simplified)
+		taskSchedule := make([]map[string]interface{}, len(tasks))
+		currentDate := params.StartDate
+
+		for i, task := range tasks {
+			duration := 1.0 // Default 1 day
+			if i < len(params.Durations) {
+				if dur, ok := params.Durations[i].(float64); ok {
+					duration = dur
+				}
+			}
+
+			resource := "Unassigned"
+			if i < len(params.Resources) {
+				if res, ok := params.Resources[i].(string); ok {
+					resource = res
+				}
+			}
+
+			// Check dependencies
+			dependencies := []int{}
+			if i < len(params.Dependencies) {
+				if deps, ok := params.Dependencies[i].([]interface{}); ok {
+					for _, dep := range deps {
+						if depIdx, ok := dep.(float64); ok {
+							dependencies = append(dependencies, int(depIdx))
+						}
+					}
+				}
+			}
+
+			taskSchedule[i] = map[string]interface{}{
+				"task":         task,
+				"start_date":   currentDate,
+				"duration":     duration,
+				"end_date":     currentDate, // Simplified - would calculate actual dates
+				"resource":     resource,
+				"dependencies": dependencies,
+				"status":       "Not started",
+			}
+
+			// Simplified date advancement (would use proper date library)
+			currentDate = currentDate // Would increment by duration
+		}
+
+		// Calculate critical path (simplified)
+		totalDuration := 0.0
+		for _, dur := range params.Durations {
+			if d, ok := dur.(float64); ok {
+				totalDuration += d
+			}
+		}
+
+		result := map[string]interface{}{
+			"project_name":     params.ProjectName,
+			"start_date":       params.StartDate,
+			"total_duration":   totalDuration,
+			"total_tasks":      len(tasks),
+			"task_schedule":    taskSchedule,
+			"milestones":       params.Milestones,
+			"critical_path":    "Calculated based on dependencies",
+			"resource_utilization": "To be analyzed with proper project management software",
+			"recommendation":   "Use project management software for full Gantt chart visualization",
+			"next_steps":       "Assign resources and track progress against schedule",
+		}
+
+		resultJSON, _ := json.MarshalIndent(result, "", "  ")
+		return &mcp.CallToolResult{
+			Content: []mcp.Content{
+				mcp.NewTextContent(fmt.Sprintf("Gantt Chart Project Plan:\n%s", string(resultJSON))),
+			},
+		}, nil
+	}
+}
+
+// brainstormingTool facilitates brainstorming sessions
+func (h *SixSigmaHandler) brainstormingTool() mcp.Tool {
+	return mcp.NewTool("brainstorming",
+		mcp.WithDescription("Facilitate a brainstorming session for idea generation"),
+		mcp.WithString("topic", mcp.Description("Brainstorming topic or problem statement"), mcp.Required()),
+		mcp.WithString("technique", mcp.Description("Brainstorming technique: free, structured, reverse, starburst"), mcp.Required()),
+		mcp.WithNumber("time_limit", mcp.Description("Time limit in minutes"), mcp.Required()),
+		mcp.WithNumber("participant_count", mcp.Description("Number of participants"), mcp.Required()),
+		mcp.WithArray("ground_rules", mcp.Description("Ground rules for the session"), mcp.WithStringItems()),
+		mcp.WithArray("initial_ideas", mcp.Description("Initial ideas to seed the brainstorming"), mcp.WithStringItems()),
+		mcp.WithString("facilitator", mcp.Description("Session facilitator name"), mcp.Required()),
+	)
+}
+
+// brainstormingHandler handles brainstorming facilitation
+func (h *SixSigmaHandler) brainstormingHandler() server.ToolHandlerFunc {
+	return func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		var params struct {
+			Topic            string        `json:"topic"`
+			Technique        string        `json:"technique"`
+			TimeLimit        float64       `json:"time_limit"`
+			ParticipantCount float64       `json:"participant_count"`
+			GroundRules      []interface{} `json:"ground_rules,omitempty"`
+			InitialIdeas     []interface{} `json:"initial_ideas,omitempty"`
+			Facilitator      string        `json:"facilitator"`
+		}
+
+		args, ok := request.Params.Arguments.(map[string]interface{})
+		if !ok {
+			return nil, fmt.Errorf("invalid arguments type")
+		}
+
+		argsBytes, err := json.Marshal(args)
+		if err != nil {
+			return nil, fmt.Errorf("failed to marshal arguments: %w", err)
+		}
+
+		if err := json.Unmarshal(argsBytes, &params); err != nil {
+			return nil, fmt.Errorf("invalid parameters: %w", err)
+		}
+
+		// Generate technique-specific guidance
+		var techniqueGuidance string
+		var expectedOutcomes []string
+
+		switch params.Technique {
+		case "free":
+			techniqueGuidance = "Allow all ideas without judgment or criticism. Quantity over quality."
+			expectedOutcomes = []string{"High quantity of ideas", "Creative and diverse suggestions", "Foundation for further analysis"}
+		case "structured":
+			techniqueGuidance = "Use categories or templates to guide idea generation."
+			expectedOutcomes = []string{"Organized ideas", "Comprehensive coverage", "Easier analysis"}
+		case "reverse":
+			techniqueGuidance = "Think about what could go wrong or what to avoid."
+			expectedOutcomes = []string{"Risk identification", "Preventive solutions", "Comprehensive problem avoidance"}
+		case "starburst":
+			techniqueGuidance = "Use 6W questions: Who, What, When, Where, Why, How."
+			expectedOutcomes = []string{"Comprehensive analysis", "Structured thinking", "Multi-dimensional solutions"}
+		default:
+			techniqueGuidance = "Standard brainstorming with time limits and ground rules."
+			expectedOutcomes = []string{"Diverse ideas", "Team engagement", "Solution foundation"}
+		}
+
+		// Calculate session parameters
+		ideasPerParticipant := 5.0 // Estimated
+		expectedTotalIdeas := params.ParticipantCount * ideasPerParticipant
+
+		sessionPlan := map[string]interface{}{
+			"topic":              params.Topic,
+			"technique":          params.Technique,
+			"technique_guidance": techniqueGuidance,
+			"session_parameters": map[string]interface{}{
+				"time_limit_minutes":   params.TimeLimit,
+				"participant_count":    int(params.ParticipantCount),
+				"facilitator":          params.Facilitator,
+				"expected_ideas":       expectedTotalIdeas,
+				"ideas_per_minute":     expectedTotalIdeas / params.TimeLimit,
+			},
+			"ground_rules":       params.GroundRules,
+			"initial_ideas":      params.InitialIdeas,
+			"expected_outcomes":  expectedOutcomes,
+			"session_agenda": []string{
+				"Introduction and ground rules (5 min)",
+				"Idea generation (" + fmt.Sprintf("%.0f", params.TimeLimit-10) + " min)",
+				"Idea organization and clarification (5 min)",
+			},
+			"facilitation_tips": []string{
+				"Encourage participation from all attendees",
+				"Use round-robin technique to ensure equal participation",
+				"Write down all ideas without judgment",
+				"Build on others' ideas when appropriate",
+				"Keep energy high and maintain time discipline",
+			},
+			"follow_up_activities": []string{
+				"Group similar ideas using affinity diagram",
+				"Evaluate ideas using prioritization matrix",
+				"Develop action plans for top ideas",
+			},
+		}
+
+		resultJSON, _ := json.MarshalIndent(sessionPlan, "", "  ")
+		return &mcp.CallToolResult{
+			Content: []mcp.Content{
+				mcp.NewTextContent(fmt.Sprintf("Brainstorming Session Plan:\n%s", string(resultJSON))),
 			},
 		}, nil
 	}

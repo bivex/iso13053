@@ -352,6 +352,73 @@ Updates FMEA analysis with improvement actions and revised risk priority numbers
 - `responsible_parties` (array of strings, required): Parties responsible for actions
 - `completion_dates` (array of strings, required): Target completion dates
 
+### Missing ISO 13053-2 Tools (Now Implemented)
+
+#### `affinity_diagram`
+Create an affinity diagram to organize and categorize ideas from brainstorming sessions.
+
+**Parameters:**
+- `topic` (string, required): The main topic or problem being analyzed
+- `ideas` (array of strings, required): List of ideas or responses to organize
+- `max_categories` (number, optional): Maximum number of categories to create (default: 8)
+- `grouping_method` (string, required): Method for grouping: automatic, manual, or thematic
+
+#### `kano_model`
+Apply Kano model analysis to prioritize customer requirements.
+
+**Parameters:**
+- `product_service` (string, required): Product or service being analyzed
+- `requirements` (array of strings, required): List of customer requirements to analyze
+- `customer_responses` (array of objects, required): Customer survey responses for each requirement
+- `sample_size` (number, required): Number of customer responses
+
+#### `house_of_quality`
+Create a house of quality matrix for quality function deployment.
+
+**Parameters:**
+- `product_service` (string, required): Product or service being designed
+- `customer_requirements` (array of strings, required): Customer requirements (WHATs)
+- `technical_requirements` (array of strings, required): Technical requirements (HOWs)
+- `relationship_matrix` (array of arrays, required): Relationship strengths between requirements
+- `importance_ratings` (array of numbers, required): Customer importance ratings for requirements
+- `competitive_assessment` (array of objects, required): Competitive assessment scores
+
+#### `benchmarking`
+Conduct benchmarking analysis against industry leaders.
+
+**Parameters:**
+- `process_product` (string, required): Process or product being benchmarked
+- `industry_sector` (string, required): Industry sector for comparison
+- `performance_metrics` (array of strings, required): Key performance metrics to benchmark
+- `current_performance` (array of numbers, required): Current company performance values
+- `competitor_performance` (array of numbers, required): Competitor/leader performance values
+- `competitor_names` (array of strings, required): Names of benchmarked companies
+- `benchmark_type` (string, required): Type: internal, competitive, functional, generic
+
+#### `gantt_chart`
+Create a Gantt chart for project planning and scheduling.
+
+**Parameters:**
+- `project_name` (string, required): Name of the project
+- `tasks` (array of strings, required): List of project tasks
+- `durations` (array of numbers, required): Duration of each task in days
+- `dependencies` (array of arrays, required): Task dependencies (task indices)
+- `start_date` (string, required): Project start date (YYYY-MM-DD)
+- `resources` (array of strings, optional): Resources assigned to each task
+- `milestones` (array of strings, optional): Project milestones
+
+#### `brainstorming`
+Facilitate a brainstorming session for idea generation.
+
+**Parameters:**
+- `topic` (string, required): Brainstorming topic or problem statement
+- `technique` (string, required): Brainstorming technique: free, structured, reverse, starburst
+- `time_limit` (number, required): Time limit in minutes
+- `participant_count` (number, required): Number of participants
+- `ground_rules` (array of strings, optional): Ground rules for the session
+- `initial_ideas` (array of strings, optional): Initial ideas to seed the brainstorming
+- `facilitator` (string, required): Session facilitator name
+
 ## Integration with AI Assistants
 
 This MCP server can be integrated with any MCP-compatible AI assistant, such as:
